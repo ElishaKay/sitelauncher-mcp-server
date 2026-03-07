@@ -13,52 +13,52 @@ import { registerDomainTools } from "./tools/domains.js";
 import { health } from "./client.js";
 import { z } from "zod";
 
-const server = new McpServer({
-  name: "sitelauncher",
-  version: "1.0.0",
-});
+function createServer(): McpServer {
+  const server = new McpServer({
+    name: "sitelauncher",
+    version: "1.0.0",
+  });
 
-// Register all tools
-registerDeployTool(server);
-registerCheckTool(server);
-registerStatusTool(server);
-registerSitesTool(server);
-registerDomainTools(server);
+  registerDeployTool(server);
+  registerCheckTool(server);
+  registerStatusTool(server);
+  registerSitesTool(server);
+  registerDomainTools(server);
 
-// Health tool registered inline (simple enough)
-server.registerTool("health", {
-  description: "Check SiteLauncher service health and whether dry_run mode is active.",
-  inputSchema: {},
-}, async () => {
-  try {
-    const result = await health();
-    const lines = [
-      `SiteLauncher Health:`,
-      `Status: ${result.status}`,
-      `Parent domain: ${result.parent_domain}`,
-      `Dry run: ${result.dry_run}`,
-      `Services: ${result.services.join(", ")}`,
-    ];
-    return { content: [{ type: "text" as const, text: lines.join("\n") }] };
-  } catch (err) {
-    return {
-      content: [{ type: "text" as const, text: `Error: ${err instanceof Error ? err.message : String(err)}` }],
-      isError: true,
-    };
-  }
-});
+  server.registerTool("health", {
+    description: "Check SiteLauncher service health and whether dry_run mode is active.",
+    inputSchema: {},
+  }, async () => {
+    try {
+      const result = await health();
+      const lines = [
+        `SiteLauncher Health:`,
+        `Status: ${result.status}`,
+        `Parent domain: ${result.parent_domain}`,
+        `Dry run: ${result.dry_run}`,
+        `Services: ${result.services.join(", ")}`,
+      ];
+      return { content: [{ type: "text" as const, text: lines.join("\n") }] };
+    } catch (err) {
+      return {
+        content: [{ type: "text" as const, text: `Error: ${err instanceof Error ? err.message : String(err)}` }],
+        isError: true,
+      };
+    }
+  });
+
+  return server;
+}
 
 // Transport selection
 if (process.argv.includes("--stdio")) {
-  // STDIO mode - for local testing and direct Claude Desktop integration
+  const server = createServer();
   const transport = new StdioServerTransport();
   await server.connect(transport);
 } else {
-  // HTTP mode - Streamable HTTP transport
   const PORT = parseInt(process.env.MCP_PORT || "3100", 10);
 
   const httpServer = http.createServer(async (req, res) => {
-    // CORS headers
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.setHeader("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
     res.setHeader("Access-Control-Allow-Headers", "Content-Type, Accept, Mcp-Session-Id");
@@ -70,7 +70,6 @@ if (process.argv.includes("--stdio")) {
       return;
     }
 
-    // Only handle /mcp path
     const url = new URL(req.url || "/", `http://localhost:${PORT}`);
     if (url.pathname !== "/mcp") {
       if (url.pathname === "/") {
@@ -88,13 +87,13 @@ if (process.argv.includes("--stdio")) {
       return;
     }
 
-    // Create a stateless transport per request
+    // Create fresh server + transport per request (stateless)
+    const server = createServer();
     const transport = new StreamableHTTPServerTransport({
-      sessionIdGenerator: undefined, // stateless
+      sessionIdGenerator: undefined,
     });
     await server.connect(transport);
 
-    // Parse body for POST
     if (req.method === "POST") {
       let body = "";
       for await (const chunk of req) {
