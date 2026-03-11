@@ -1,6 +1,6 @@
 {
   "name": "sitelauncher-mcp-server",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "mcpName": "io.github.trackerfitness729-jpg/sitelauncher-mcp-server",
   "description": "MCP server for deploying live HTTPS websites in seconds. Instant subdomains ($1 USDC) or custom .xyz domains ($10 USDC) on Base chain.",
   "type": "module",
