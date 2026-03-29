@@ -19,6 +19,10 @@ MCP server for deploying live HTTPS websites in seconds via [SiteLauncher](https
 | `domain_capacity` | Check daily domain registration capacity |
 | `health` | Check service health and dry_run status |
 
+## Hosted deployment
+
+A hosted deployment is available on [Fronteir AI](https://fronteir.ai/mcp/trackerfitness729-jpg-sitelauncher-mcp-server).
+
 ## Installation
 
 ### Claude Desktop / Claude Code (stdio)
